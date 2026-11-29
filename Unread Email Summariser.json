@@ -1,0 +1,220 @@
+{
+  "name": "Unread Email Summariser",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -832,
+        -48
+      ],
+      "id": "6984dd80-d614-4e63-bede-bff4bd3295a0",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        -512,
+        160
+      ],
+      "id": "ca8fdbaa-702d-4b33-b2b9-97002e8ec59f",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "Ofp4AUYynmv92Q73",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolThink",
+      "typeVersion": 1.1,
+      "position": [
+        -224,
+        160
+      ],
+      "id": "d77ce050-ea65-40d2-9280-65be09f6cb3e",
+      "name": "Think"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 5,
+        "filters": {
+          "readStatus": "unread"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -608,
+        -48
+      ],
+      "id": "e0a37838-7892-447b-a0af-682b24494a1b",
+      "name": "Get many messages- Perception",
+      "webhookId": "8201d4a5-c4bc-4c87-ba76-e25894c01a34",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "1nhWbINnaTuiT7gR",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write exactly one line of 20 words maximum describing this email.\nStart with the sender's name from the From field, followed by a colon.\nThen give a concise summary using only the subject and preview.\nIf no sender name is available, use the sender's email address.\nAfter the colon, do not repeat the sender's name.\nIf the email addresses the recipient by name, refer to them as \"you\".\nNo greeting, heading, bullets, or extra text.\n\nFrom: {{ $json.From }}\nSubject: {{ $json.Subject }}\nPreview: {{ $json.snippet }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -384,
+        -48
+      ],
+      "id": "92b6bed8-27a4-4a3b-9c98-6913c7960c24",
+      "name": "AI Agent - Brain"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "output"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -48
+      ],
+      "id": "6c314aa1-1aea-4c02-bf18-758ae61ee253",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "sendTo": "rubykbala@gmail.com",
+        "subject": "Your 5 unread emails",
+        "emailType": "text",
+        "message": "={{ $json.output.join('\\n\\n') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        208,
+        -48
+      ],
+      "id": "993f15aa-bb0f-4b8d-b4da-452275a91005",
+      "name": "Send a message",
+      "webhookId": "9ddb8cf8-db8a-4614-9fb8-3cc5e206bd18",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "1nhWbINnaTuiT7gR",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get many messages- Perception",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Brain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Think": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent - Brain",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many messages- Perception": {
+      "main": [
+        [
+          {
+            "node": "AI Agent - Brain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Brain": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "40700b75-1b23-4cd2-a715-a8230406ed99",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6e92b54bb110905d1af55a67a53b82fcb8bfc550f4312950016be10633b8d501"
+  },
+  "nodeGroups": [],
+  "id": "pKSsYLV3cfLfYE9t",
+  "tags": []
+}
